@@ -423,6 +423,8 @@ static u32 g_hc_base;
 static u32 g_hc_span;
 
 DolRecompDispatchFn* g_dolrecomp_dispatch;
+/* Counts how often the table was emptied: whoever filled it may do so again. */
+u32 g_dolrecomp_dispatch_emptied;
 static int g_dispatch_disabled = -1;
 
 void ppc_set_host_call_filter(const u32* filter, const u32* l1, u32 base,
@@ -431,6 +433,7 @@ void ppc_set_host_call_filter(const u32* filter, const u32* l1, u32 base,
     g_hc_base = base;
     g_hc_span = span;
     g_hc_l1 = l1; /* published last: a reader that sees l1 sees the rest */
+    g_dolrecomp_dispatch_emptied++;
     if (g_dolrecomp_dispatch)
         memset(g_dolrecomp_dispatch, 0,
                (DOLRECOMP_DISPATCH_SPAN >> 2) * sizeof(DolRecompDispatchFn));

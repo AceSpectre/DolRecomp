@@ -484,7 +484,7 @@ void ppc_dcbz_l(CPUState* cpu, u32 ea, u32 cia);
  * in the environment, or not yet allocated). */
 typedef void (*DolRecompDispatchFn)(CPUState* ctx);
 #define DOLRECOMP_DISPATCH_BASE 0x80000000u
-#define DOLRECOMP_DISPATCH_SPAN 0x00500000u
+#define DOLRECOMP_DISPATCH_SPAN 0x01800000u /* all of MEM1; untouched parts cost nothing */
 extern DolRecompDispatchFn* g_dolrecomp_dispatch;
 void dolrecomp_dispatch_fill(const CPUState* cpu, u32 address, DolRecompDispatchFn fn);
 void dolrecomp_dispatch_forget(u32 address);
