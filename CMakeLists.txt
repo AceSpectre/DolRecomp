@@ -58,12 +58,14 @@ target_include_directories(dr_platform PUBLIC ${DOLRECOMP_SRC})
 
 add_library(dr_frontend STATIC
     src/frontend/decoder.c
+    src/cpu/interpret.c
     src/frontend/container/dol.c
     src/frontend/container/rel.c
     src/frontend/container/rpx.c
     src/frontend/container/disc_extract.c
 )
 target_include_directories(dr_frontend PUBLIC ${DOLRECOMP_SRC})
+target_link_libraries(dr_frontend PUBLIC dr_cpu)
 if(ZLIB_FOUND)
     target_compile_definitions(dr_frontend PUBLIC DOLRECOMP_HAVE_ZLIB)
     target_link_libraries(dr_frontend PUBLIC ZLIB::ZLIB)
