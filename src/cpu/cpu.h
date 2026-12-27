@@ -59,8 +59,9 @@ typedef bool (*PPCIdleHook)(CPUState* cpu);
  * checks the actual park condition. Every counted-loop helper compares its
  * loop address against idle_hook_pc on entry (one u32 compare when it is not
  * the idle loop) and, when the hook confirms the loop would spin, the hook
- * emulates exactly one iteration's architectural effect and drives downcount
- * to DOLRECOMP_IDLE_PARK_DOWNCOUNT so the helper returns without spinning.
+ * emulates exactly one iteration's architectural effect and adds
+ * DOLRECOMP_IDLE_PARK_DOWNCOUNT to downcount so the helper returns without
+ * spinning, and the host can still tell what was left.
  * dolrecomp_run_blocks treats a downcount at or below the threshold as
  * "parked" and returns to the host loop instead of burning the remaining
  * block budget on one-iteration dispatches. Ordinary execution only drifts a
@@ -163,6 +164,11 @@ struct CPUState {
 
     u32 spr[1024];
     PPCCacheControl cache_control;
+
+    /* The downcount at which `timebase` was right: since then the clock has
+     * gone on by a twelfth of the cycles charged. 0: the clock stands still
+     * between the host's own updates of `timebase`. */
+    s64 clock_base;
 };
 
 typedef void (*PPCMemWriteJournal)(u32 offset, u32 size, void* user);
@@ -460,6 +466,8 @@ void ppc_system_call_exception(CPUState* cpu, u32 cia);
 void ppc_dsi_exception(CPUState* cpu, u32 ea, u32 cia, u32 dsisr);
 void ppc_alignment_exception(CPUState* cpu, u32 ea, u32 cia);
 u32 ppc_mftb(CPUState* cpu, u16 tbr, u32 cia);
+/* Time base ticks since the host last updated `timebase`. */
+u32 ppc_clock_elapsed(const CPUState* cpu);
 u32 ppc_mfspr(CPUState* cpu, u16 spr, u32 cia);
 void ppc_mtspr(CPUState* cpu, u16 spr, u32 value, u32 cia);
 bool ppc_spr_known(u16 spr);

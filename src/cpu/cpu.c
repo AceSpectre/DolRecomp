@@ -513,11 +513,17 @@ void ppc_alignment_exception(CPUState* cpu, u32 ea, u32 cia) {
     ppc_take_exception(cpu, PPC_EXC_ALIGNMENT, PPC_VECTOR_ALIGNMENT, cia, 0);
 }
 
+u32 ppc_clock_elapsed(const CPUState* cpu) {
+    const s64 cycles = cpu->clock_base - cpu->downcount;
+    return cpu->clock_base && cycles > 0 ? (u32)cycles / 12u : 0;
+}
+
 u32 ppc_mftb(CPUState* cpu, u16 tbr, u32 cia) {
+    const u64 now = cpu->timebase + ppc_clock_elapsed(cpu);
     if (tbr == 268)
-        return (u32)cpu->timebase;
+        return (u32)now;
     if (tbr == 269)
-        return (u32)(cpu->timebase >> 32);
+        return (u32)(now >> 32);
 
     ppc_program_exception(cpu, PPC_PROGRAM_ILLEGAL, cia);
     return 0;
@@ -631,6 +637,8 @@ u32 ppc_mfspr(CPUState* cpu, u16 spr, u32 cia) {
         return cpu->dsisr;
     case 19:
         return cpu->dar;
+    case 22: /* counts down with the time base; the host takes off whole slices */
+        return cpu->spr[22] - ppc_clock_elapsed(cpu);
     case 26:
         return cpu->srr0;
     case 27:
@@ -681,6 +689,9 @@ void ppc_mtspr(CPUState* cpu, u16 spr, u32 value, u32 cia) {
     case 19:
         cpu->dar = value;
         return;
+    case 22:
+        cpu->spr[22] = value + ppc_clock_elapsed(cpu);
+        return;
     case 26:
         cpu->srr0 = value;
         return;
@@ -691,10 +702,13 @@ void ppc_mtspr(CPUState* cpu, u16 spr, u32 value, u32 cia) {
         cpu->ear = value;
         return;
     case 284:
-        cpu->timebase = (cpu->timebase & 0xFFFFFFFF00000000ull) | value;
+        cpu->timebase = ((cpu->timebase & 0xFFFFFFFF00000000ull) | value) -
+                        ppc_clock_elapsed(cpu);
         return;
     case 285:
-        cpu->timebase = ((u64)value << 32) | (cpu->timebase & 0xFFFFFFFFull);
+        cpu->timebase = (((u64)value << 32) |
+                         ((cpu->timebase + ppc_clock_elapsed(cpu)) & 0xFFFFFFFFull)) -
+                        ppc_clock_elapsed(cpu);
         return;
     case 912:
     case 913:
